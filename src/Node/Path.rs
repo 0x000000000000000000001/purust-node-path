@@ -74,15 +74,15 @@ pub fn Node_Path_resolve(
 
 pub fn Node_Path_parse(path: String) -> crate::UnknownType {
     let parsed = parse_posix(&path);
-    crate::Value::Record_base_dir_ext_name_root(perceus_ptr::PerceusPtr::new(
-        crate::Record_base_dir_ext_name_root {
-            root: Some(crate::Value::String(parsed.root)),
-            dir: Some(crate::Value::String(parsed.dir)),
-            base: Some(crate::Value::String(parsed.base)),
-            ext: Some(crate::Value::String(parsed.ext)),
-            name: Some(crate::Value::String(parsed.name)),
-        },
-    ))
+    // The result is an open record: build it as a dynamic record so the
+    // backend does not depend on a statically collected shape.
+    let mut fields = purust_core::RecordFields::new();
+    fields.insert("root".to_owned(), crate::Value::String(parsed.root));
+    fields.insert("dir".to_owned(), crate::Value::String(parsed.dir));
+    fields.insert("base".to_owned(), crate::Value::String(parsed.base));
+    fields.insert("ext".to_owned(), crate::Value::String(parsed.ext));
+    fields.insert("name".to_owned(), crate::Value::String(parsed.name));
+    crate::Value::DynamicRecord(perceus_ptr::PerceusPtr::new(fields))
 }
 
 fn join_posix(segments: &[String]) -> String {
