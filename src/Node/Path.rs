@@ -16,56 +16,49 @@ pub fn Node_Path_isAbsolute(path: String) -> bool {
     path.starts_with('/')
 }
 
-pub fn Node_Path_concat(segments: crate::UnknownType) -> crate::UnknownType {
+pub fn Node_Path_concat(segments: crate::UnknownType) -> String {
     let segments: Vec<String> = segments
         .unwrap_array()
         .iter()
         .map(|segment| segment.unwrap_string())
         .collect();
-    crate::Value::String(join_posix(&segments))
+    join_posix(&segments)
 }
 
-pub fn Node_Path_normalize(path: crate::UnknownType) -> crate::UnknownType {
-    crate::Value::String(normalize_posix(&path.unwrap_string()))
+pub fn Node_Path_normalize(path: String) -> String {
+    normalize_posix(&path)
 }
 
-pub fn Node_Path_dirname(path: crate::UnknownType) -> crate::UnknownType {
+pub fn Node_Path_dirname(path: String) -> String {
     // The JS FFI normalizes the result of `path.dirname`.
-    crate::Value::String(normalize_posix(&dirname_posix(&path.unwrap_string())))
+    normalize_posix(&dirname_posix(&path))
 }
 
-pub fn Node_Path_basename(path: crate::UnknownType) -> crate::UnknownType {
-    crate::Value::String(basename_posix(&path.unwrap_string()))
+pub fn Node_Path_basename(path: String) -> String {
+    basename_posix(&path)
 }
 
-pub fn Node_Path_basenameWithoutExt(
-    path: crate::UnknownType,
-    ext: crate::UnknownType,
-) -> crate::UnknownType {
-    crate::Value::String(basename_without_ext(
-        &path.unwrap_string(),
-        &ext.unwrap_string(),
-    ))
+pub fn Node_Path_basenameWithoutExt(path: String, ext: String) -> String {
+    basename_without_ext(&path, &ext)
 }
 
-pub fn Node_Path_extname(path: crate::UnknownType) -> crate::UnknownType {
-    crate::Value::String(extname_posix(&path.unwrap_string()))
+pub fn Node_Path_extname(path: String) -> String {
+    extname_posix(&path)
 }
 
-pub fn Node_Path_relative(from: crate::UnknownType, to: crate::UnknownType) -> crate::UnknownType {
-    crate::Value::String(relative_posix(&from.unwrap_string(), &to.unwrap_string()))
+pub fn Node_Path_relative(from: String, to: String) -> String {
+    relative_posix(&from, &to)
 }
 
 pub fn Node_Path_resolve(
     segments: crate::UnknownType,
-    path: crate::UnknownType,
+    path: String,
 ) -> crate::UnknownType {
     let segments: Vec<String> = segments
         .unwrap_array()
         .iter()
         .map(|segment| segment.unwrap_string())
         .collect();
-    let path = path.unwrap_string();
     crate::Value::Func1(purust_core::Func1::Shared(std::rc::Rc::new(move |_| {
         // `path.resolve` reads the working directory, so resolve lazily.
         crate::Value::String(resolve_posix(&segments, &path))
