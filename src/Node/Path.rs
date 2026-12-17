@@ -1,81 +1,58 @@
 // POSIX path semantics for the supported Linux/macOS native profiles. The
 // implementations mirror Node's `path.posix` so that behaviour matches the
-// JavaScript FFI this package replaces. Only '/' and '.' are structural, so
-// working on the runtime string directly keeps encoded UTF-16 code units
-// (including lone surrogates) unchanged.
+// JavaScript FFI this package replaces.
 
-pub fn Node_Path_sep() -> String {
-    "/".to_owned()
+pub const sep: &str = "/";
+pub const delimiter: &str = ":";
+
+pub struct ParsedPath {
+    pub root: String,
+    pub dir: String,
+    pub base: String,
+    pub ext: String,
+    pub name: String,
 }
 
-pub fn Node_Path_delimiter() -> String {
-    ":".to_owned()
-}
-
-pub fn Node_Path_isAbsolute(path: String) -> bool {
+pub fn isAbsolute(path: &str) -> bool {
     path.starts_with('/')
 }
 
-pub fn Node_Path_concat(segments: crate::UnknownType) -> String {
-    let segments: Vec<String> = segments
-        .unwrap_array()
-        .iter()
-        .map(|segment| segment.unwrap_string())
-        .collect();
-    join_posix(&segments)
+pub fn concat(segments: &[String]) -> String {
+    join_posix(segments)
 }
 
-pub fn Node_Path_normalize(path: String) -> String {
-    normalize_posix(&path)
+pub fn normalize(path: &str) -> String {
+    normalize_posix(path)
 }
 
-pub fn Node_Path_dirname(path: String) -> String {
+pub fn dirname(path: &str) -> String {
     // The JS FFI normalizes the result of `path.dirname`.
-    normalize_posix(&dirname_posix(&path))
+    normalize_posix(&dirname_posix(path))
 }
 
-pub fn Node_Path_basename(path: String) -> String {
-    basename_posix(&path)
+pub fn basename(path: &str) -> String {
+    basename_posix(path)
 }
 
-pub fn Node_Path_basenameWithoutExt(path: String, ext: String) -> String {
-    basename_without_ext(&path, &ext)
+pub fn basenameWithoutExt(path: &str, ext: &str) -> String {
+    basename_without_ext(path, ext)
 }
 
-pub fn Node_Path_extname(path: String) -> String {
-    extname_posix(&path)
+pub fn extname(path: &str) -> String {
+    extname_posix(path)
 }
 
-pub fn Node_Path_relative(from: String, to: String) -> String {
-    relative_posix(&from, &to)
+pub fn relative(from: &str, to: &str) -> String {
+    relative_posix(from, to)
 }
 
-pub fn Node_Path_resolve(
-    segments: crate::UnknownType,
-    path: String,
-) -> crate::UnknownType {
-    let segments: Vec<String> = segments
-        .unwrap_array()
-        .iter()
-        .map(|segment| segment.unwrap_string())
-        .collect();
-    crate::Value::Func1(purust_core::Func1::Shared(std::rc::Rc::new(move |_| {
-        // `path.resolve` reads the working directory, so resolve lazily.
-        crate::Value::String(resolve_posix(&segments, &path))
-    })))
+pub fn resolve(segments: &[String], path: &str) -> String {
+    // `path.resolve` reads the working directory; purust wraps this in a lazy Effect.
+    resolve_posix(segments, path)
 }
 
-pub fn Node_Path_parse(path: String) -> crate::UnknownType {
-    let parsed = parse_posix(&path);
-    // The result is an open record: build it as a dynamic record so the
-    // backend does not depend on a statically collected shape.
-    let mut fields = purust_core::RecordFields::new();
-    fields.insert("root".to_owned(), crate::Value::String(parsed.root));
-    fields.insert("dir".to_owned(), crate::Value::String(parsed.dir));
-    fields.insert("base".to_owned(), crate::Value::String(parsed.base));
-    fields.insert("ext".to_owned(), crate::Value::String(parsed.ext));
-    fields.insert("name".to_owned(), crate::Value::String(parsed.name));
-    crate::Value::DynamicRecord(perceus_ptr::PerceusPtr::new(fields))
+pub fn parse(path: &str) -> ParsedPath {
+    parse_posix(path)
 }
 
 fn join_posix(segments: &[String]) -> String {
@@ -244,14 +221,6 @@ fn extname_posix(path: &str) -> String {
         return String::new();
     }
     path[start_dot..end].to_owned()
-}
-
-struct ParsedPath {
-    root: String,
-    dir: String,
-    base: String,
-    ext: String,
-    name: String,
 }
 
 fn parse_posix(path: &str) -> ParsedPath {
